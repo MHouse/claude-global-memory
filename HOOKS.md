@@ -148,7 +148,9 @@ Step 2).
 input=$(cat)
 
 # Match ONLY the identifying field for this tool (see the table above), never
-# the whole payload. Examples:
+# the whole payload. Keep the [^"]* — skill names acquire prefixes (plugin
+# "id:name", gstack skill_prefix "gstack-name"); anchoring tighter than the
+# template is how a hook goes silently dead on a rename. Examples:
 #   Skill -> '"skill"[[:space:]]*:[[:space:]]*"[^"]*<NEEDLE>'
 #   Bash  -> '"command"[[:space:]]*:[[:space:]]*"[^"]*<NEEDLE>'
 if printf '%s' "$input" | grep -Eq '"skill"[[:space:]]*:[[:space:]]*"[^"]*<NEEDLE>'; then
@@ -170,7 +172,17 @@ printf '%s' '{"tool_name":"Skill","tool_input":{"skill":"<NEEDLE>"}}' \
 # Also confirm it stays SILENT when the needle is only in another field:
 printf '%s' '{"tool_name":"Skill","tool_input":{"skill":"other","args":"<NEEDLE>"}}' \
   | bash ~/.claude/hooks/<name>.sh   # should print nothing
+# And confirm it fires for the name the harness ACTUALLY sends — skill names
+# acquire namespaces (plugin skills arrive as "pluginid:name"; gstack's
+# skill_prefix=true renames its skills to "gstack-name"). Test the real
+# invoked name, not the bare one you have in your head:
+printf '%s' '{"tool_name":"Skill","tool_input":{"skill":"<REAL INVOKED NAME>"}}' \
+  | bash ~/.claude/hooks/<name>.sh   # should print the JSON
 ```
+
+Re-run Step 1b after **any** rename, upgrade, or config change that could
+alter a matched field — a hook that stops matching produces no error (see
+"Lessons baked in").
 
 ### Step 2 — Register it in `settings.json`
 
@@ -225,3 +237,15 @@ truth — leave it.
 - **`matcher` is tool-name only** — narrowing to a specific skill/command/path
   happens in the script, not the matcher.
 - **Hooks hot-reload** — no restart needed to test a change.
+- **A hook that stops matching is invisible** — it fails by `exit 0`, exactly
+  like a hook that correctly declined to fire: no error, no log line, only the
+  absence of whatever it injects. A 2026-08 regression: gstack's
+  `skill_prefix` renamed `diagram` → `gstack-diagram`, and two hooks whose
+  matchers had been "improved" past the template's prefix-agnostic pattern
+  went dead for a day — both still passed every documented Step 1b check,
+  because those checks fed the bare name. Design around it: (a) validate
+  against the name the harness really sends, and (b) re-run Step 1b after any
+  rename, upgrade, or config change that could alter a matched field. Worst
+  case is a self-healing file-patch hook: its success state (the patched
+  file) persists after the hook dies, so everything looks correct until the
+  next revert — verify the *healing*, not just the output.
