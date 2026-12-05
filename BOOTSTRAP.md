@@ -50,10 +50,10 @@ below and apply to either path.
 
 ### What "drift" means
 
-After the first bootstrap, the script's managed regions live inside two
-files. If a later update to this repo changes their canonical content,
-re-running the bootstrap will detect that your live files have drifted
-from the new canonical and offer to resync.
+After the first bootstrap, the script's managed regions live inside the
+files listed below. If a later update to this repo changes their canonical
+content, re-running the bootstrap will detect that your live files have
+drifted from the new canonical and offer to resync.
 
 | File | Managed region | Never touched |
 |---|---|---|
@@ -132,7 +132,7 @@ Behavior details, all covered by the test harness:
   injected context past **~10k characters** to a ~2KB preview persisted to a
   file (probe-measured on CLI 2.1.204; since documented as a
   10,000-character cap per hook string with a 2,000-character preview), so
-  entries below the fold lose the in-context guarantee. The loader warns at
+  entries past the preview lose the in-context guarantee. The loader warns at
   ~9KB of entries. It counts bytes, which errs early for a non-ASCII index.
   The ~200-line routing-quality cap is the second bound. Either way, trim or
   promote, and keep imperative lines at the top, since the preview keeps the
