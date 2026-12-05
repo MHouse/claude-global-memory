@@ -17,7 +17,7 @@ Each system is **conditional** — if the project does not use it, the step skip
 2. **Project memory** at `~/.claude/projects/<slug>/memory/` — per-project, built into Claude Code. May not exist for an uncurated project.
 3. **Repo documentation** — `CLAUDE.md`, `README`, `ARCHITECTURE.md`, `CHANGELOG` (whichever exist).
 4. **Hooks registry** at `~/.claude/hooks/REGISTRY.md` — only if present. Review only; **never install hooks.**
-5. **Git hygiene** — the current session's branch only; never touch other sessions' state. Skip entirely if this is not a git repo.
+5. **Git hygiene** — the current session's branch only; never touch other sessions' state, or a worktree the session did not create. Skip entirely if this is not a git repo.
 6. **Optional tooling adapters** — an auto-captured learnings store, a documentation-release skill, or a memory-consolidation skill, *only if installed*. Each is gated; see Step 7.
 
 ## The action ledger
@@ -119,13 +119,19 @@ This is the only place framework-specific tooling appears, and every line here i
 
 ### Step 8: Git hygiene (current session only)
 
-Skip the whole step in one line if `git rev-parse --is-inside-work-tree` fails. Otherwise, three checks against the current session's branch:
+Skip the whole step in one line if `git rev-parse --is-inside-work-tree` fails.
+
+**First settle who owns the worktree.** If the session runs in a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`), it owns that worktree only if it created it itself — a `git worktree add` this session ran, visible in the conversation. Otherwise something else created it and manages its lifecycle: the Claude desktop app, `claude --worktree`, the `EnterWorktree` tool, or the user. In a worktree the session does not own, **never record** an action that removes the worktree, deletes the branch checked out in it, or switches or detaches its HEAD to make that branch deletable. Say in one line that the worktree and its branch are left to whatever created them.
+
+Then three checks against the current session's branch:
 
 - Is the branch merged into its base (locally: `git log <branch>..<base>` empty; or via the host's PR API if available)?
 - Is the remote branch gone?
-- Can the local branch be deleted from the main worktree?
+- Can the local branch be deleted from the main worktree? (Not when it is checked out in a worktree the session does not own — see above.)
 
-If all clean, record the cleanup (group: **Git**; `destructive: true`): delete the merged remote branch, remove the worktree, delete the local branch. **Do not prune other sessions' worktrees or branches** — even if merged; list them at most as "deferred pending user confirmation".
+If all clean, record the cleanup (group: **Git**; `destructive: true`): delete the merged remote branch if it still exists and, only in the main checkout or a worktree this session owns, delete the local branch and remove that worktree.
+
+**Other worktrees are not findings.** Do not prune other sessions' worktrees or branches — even if merged; list the ones on a named branch at most as "deferred pending user confirmation". Leave worktrees on a detached HEAD out of the output entirely: a harness that manages worktrees parks idle ones that way for reuse, and they are not leftover work.
 
 ### Step 9: Consolidated confirmation (the one prompt)
 
@@ -139,7 +145,7 @@ When the user asks "am I right that X is stale?" or similar, lead with a direct 
 
 ### Step 10: Final summary + stamp the marker
 
-Produce a tight "cycle wrap": what shipped; what memory/doc entries were added or updated and where; what's deferred (stale worktrees, pending doc updates, declined items); any open follow-ups the user mentioned. Then stamp the marker so the next run can bound from here — do this even if the ledger was empty (the recap still happened). Skip only outside a git repo.
+Produce a tight "cycle wrap": what shipped; what memory/doc entries were added or updated and where; what's deferred (other sessions' branches, pending doc updates, declined items); any open follow-ups the user mentioned. Then stamp the marker so the next run can bound from here — do this even if the ledger was empty (the recap still happened). Skip only outside a git repo.
 
 ```bash
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -162,6 +168,6 @@ Don't propose new work in the summary — this is closing out, not opening up.
 - **Don't duplicate across systems — and name the home.** One home per finding (repo doc vs cross-project memory vs project memory). If a finding is already covered, record "already covered — skip".
 - **Optional tooling is always gated.** Never assume a specific framework is installed; presence-check and skip cleanly. The portable core (Steps 2-6, 8) stands on its own.
 - **Never install or modify hooks.** Step 6 reviews the registry as documentation only.
-- **Respect existing state.** Don't prune other sessions' worktrees. Don't overwrite a curated memory entry without showing the diff first.
+- **Respect existing state.** Don't prune other sessions' worktrees, and don't remove, re-point, or detach a worktree this session didn't create — its creator (the desktop app, the CLI, the user) manages it. Don't overwrite a curated memory entry without showing the diff first.
 - **Lead with a direct yes/no** when the user asks whether something is stale or whether they're right.
 - **Don't propose new work in the closing.** The summary lands the plane.
