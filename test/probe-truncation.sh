@@ -7,7 +7,10 @@
 # a session reports the index block lost its INDEX-END sentinel (the rule's
 # truncation alarm), or out of curiosity after a CLI update.
 #
-# Measured history (both agree, so the bound looks stable across CLI minors):
+# Measured history (all agree, so the bound looks stable across CLI minors):
+#   CLI 2.1.336, 2026-12-04 -- intact at 9,971 injected chars, preview-only at
+#   10,054. The cap is on the additionalContext string, not the raw stdout
+#   JSON (10,085 bytes of stdout still arrived intact).
 #   CLI 2.1.204, 2026-07-08 -- ~10k chars.
 #   CLI 2.1.220, 2026-07-31 -- intact at 9,971 context bytes, preview-only at
 #   10,469. Preview keeps the HEAD (block's first line survived, ~18 entry
