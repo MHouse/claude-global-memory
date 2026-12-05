@@ -1,6 +1,6 @@
 # claude-global-memory
 
-**Global, cross-project memory for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) — the layer that survives across projects, complementing the built-in `/remember` (which is per-project). Just files, one small loader hook, and install hygiene: no daemon, retrieval layer, auto-capture pipeline, or sync.**
+**Global, cross-project memory for [Claude Code](https://docs.anthropic.com/en/docs/claude-code) — the layer that survives across projects, complementing Claude Code's built-in auto memory (which is per-project). Just files, one small loader hook, and install hygiene: no daemon, retrieval layer, auto-capture pipeline, or sync.**
 
 Sets up a small Markdown store at `~/.claude/memory/` whose index a
 bootstrap-installed hook injects into every Claude Code session — and
@@ -29,12 +29,12 @@ checkpoint the store into **local git history** when it's a git repo
 are recoverable and sweeps are diffable — history, never sync. See
 [Maintenance](#maintenance).
 
-## Relationship to built-in `/remember`
+## Relationship to built-in auto memory
 
 This **complements** the built-in system; it doesn't replace it. Both run
 in parallel after bootstrap, covering different scopes:
 
-|                   | Built-in `/remember`               | `claude-global-memory` (this repo)              |
+|                   | Built-in auto memory               | `claude-global-memory` (this repo)              |
 |-------------------|------------------------------------|------------------------------------------|
 | Scope             | Per-project                        | Global (cross-project)                   |
 | Location          | `~/.claude/projects/<slug>/memory/`| `~/.claude/memory/`                      |
@@ -44,12 +44,12 @@ in parallel after bootstrap, covering different scopes:
 | Good for          | "This Postgres table joins weirdly to that one in *this* repo" | "Don't suggest `cp -i` on Git Bash; use `\\cp`" |
 
 Pick the layer when you save: a fact that only applies inside one project
-goes to built-in `/remember`; a fact that applies everywhere on this machine goes under
+goes to built-in auto memory; a fact that applies everywhere on this machine goes under
 `~/.claude/memory/`. Both share the same file format, so promoting one to
 the other is a `mv` between dirs. (The per-project `<slug>` is
-harness-derived — each clone, worktree, and platform gets its own; the
-harness names the active directory at session start, so you never compute
-it.)
+harness-derived from the git repository — worktrees of one repo share a
+directory; each clone and platform gets its own. The harness names the
+active directory at session start, so you never compute it.)
 
 **Cost note.** The index (`MEMORY.md`) is injected into every session, in
 every project — and into every non-lean subagent, which multiplies the
@@ -97,7 +97,8 @@ borrows from them. Where it fits:
   on purpose-built events: `SessionStart`/`SubagentStart` instead of
   `PreToolUse` with a parent-PID once-per-session flag and a bash+Python
   wrapper; the payload is the cross-project `## Entries` only (the harness
-  already injects per-project memory natively, subagents included); and
+  injects per-project memory itself — into main sessions, not
+  subagents); and
   coverage starts at turn 1 — response-formation-time `feedback` memories
   included — not at the first tool call. It also adds `type` frontmatter so
   the index routes without scanning every file, and keeps guardrail hooks
@@ -306,6 +307,12 @@ cross-store **promotion**. `closeout` defers deep, cross-store work to
   [`HOOKS.md`](HOOKS.md).
 - **Ship anyone's actual memories.** Memories are personal and
   machine-local; this repo only carries the scaffold.
+- **Reach cloud sessions.** Everything here lives in `~/.claude` on one
+  machine, and cloud sessions don't read it — no hook, no rule, no index.
+  That includes Projects threads, unless a thread runs on your computer.
+  Local sessions (terminal, desktop app, IDE, Remote Control) all do. What
+  the cloud needs to know goes in the repo's own `CLAUDE.md` or
+  `.claude/rules/`.
 - **Sync memories across machines.** Each install accrues its own entries.
   For shared content, use another mechanism (your dotfiles, a shared note)
   — not this repo. (The skills' optional git checkpointing is per-machine

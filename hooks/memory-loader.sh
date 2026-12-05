@@ -27,7 +27,8 @@ skip_agent_types="Explore Plan"
 # Warn when the injected index outgrows its budget. Two bounds:
 #   - bytes: the harness truncates injected context past ~10k characters,
 #     keeping only a ~2KB preview -- entries below the fold lose the
-#     always-in-context guarantee (probe-measured 2026-07-08, CLI 2.1.204).
+#     always-in-context guarantee (probe-measured 2026-07-08, CLI 2.1.204;
+#     since documented: 10,000 characters per hook string, 2,000 preview).
 #     Warn with margin before that. This bound usually bites first.
 #   - lines: the documented ~200-line routing-quality cap (README "Cost note").
 max_entry_bytes=9000
@@ -105,7 +106,7 @@ fi
 # CLAUDE.md retrieval fallback. Main sessions get the full index while it
 # fits the byte budget; past it they auto-degrade to the ambient segment
 # instead of letting the harness truncate silently (the sentinel then says
-# what was withheld, and the CLAUDE.md snippet knows partial != truncated).
+# what was withheld, and the cross-project rule knows partial != truncated).
 full_inject=$(printf '%s\n' "$entries" | grep -vE "$fold_re")
 mode=full
 if [ -n "$fold_line" ]; then
@@ -159,10 +160,11 @@ ${payload}"
     printf 'memory-loader: %s\n' "$warning" >&2
 fi
 
-# Terminal sentinel: the harness truncates oversized injections silently and
-# its threshold is undocumented and version-dependent, so DETECT rather than
-# predict -- the CLAUDE.md snippet treats a payload whose final INDEX-END line
-# is missing as truncated and falls back to reading the file. The prefix
+# Terminal sentinel: the harness truncates oversized injections silently. Its
+# cap is documented but has no setting and can move with a CLI update, so
+# DETECT rather than predict -- the cross-project rule treats a payload whose
+# final INDEX-END line is missing as truncated and falls back to reading the
+# file. The prefix
 # 'INDEX-END (N lines, N bytes' is a stable contract for deployed consumers;
 # fold mode appends the withheld-tail pointer after it.
 if [ "$mode" = "fold" ]; then
