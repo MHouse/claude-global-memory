@@ -44,13 +44,14 @@ Fix the scope first — this is where closeout most often goes wrong. "This sess
 Determine the lower bound, most authoritative first:
 
 1. **A prior closeout detectable in THIS session** — visible earlier in the conversation, or a marker (below) whose recorded `ppid` matches the current shell. Cover only work since that point.
-2. **The marker** at `~/.claude/.closeout/<slug>.json` — scope the recap to `git log <marker.head>..HEAD`. Survives compaction and new sessions.
-3. **This session's visible context** — when no marker exists.
+2. **The marker** at `~/.claude/.closeout/<slug>.json` — scope the recap to `git log <marker.head>..HEAD`. Survives compaction and new sessions. The slug is the checkout's folder path, so the marker is only as trustworthy as the folder: in a linked worktree (`wt:linked` below), honor it only if its `branch` is the current branch — a harness that manages worktrees reuses a folder for a later, unrelated session, and that session inherits the earlier one's marker. Ignore a marker that fails that test, or whose `head` git can't resolve.
+3. **This session's visible context** — when no marker exists, or it was ignored.
 
 ```bash
 SLUG=$(git rev-parse --show-toplevel 2>/dev/null | sed 's#^/##; s#[/: ]#-#g' | tr 'A-Z' 'a-z'); [ -z "$SLUG" ] && SLUG=unknown
 M=~/.claude/.closeout/$SLUG.json
-echo "PPID:$PPID  HEAD:$(git rev-parse --short HEAD 2>/dev/null)  branch:$(git branch --show-current 2>/dev/null)"
+WT=main; [ "$(git rev-parse --path-format=absolute --git-dir 2>/dev/null)" != "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ] && WT=linked
+echo "PPID:$PPID  HEAD:$(git rev-parse --short HEAD 2>/dev/null)  branch:$(git branch --show-current 2>/dev/null)  wt:$WT"
 [ -f "$M" ] && echo "prior marker: $(cat "$M")" || echo "no prior closeout marker for $SLUG"
 ```
 
@@ -121,7 +122,7 @@ This is the only place framework-specific tooling appears, and every line here i
 
 Skip the whole step in one line if `git rev-parse --is-inside-work-tree` fails.
 
-**First settle who owns the worktree.** If the session runs in a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`), it owns that worktree only if it created it itself — a `git worktree add` this session ran, visible in the conversation. Otherwise something else created it and manages its lifecycle: the Claude desktop app, `claude --worktree`, the `EnterWorktree` tool, or the user. In a worktree the session does not own, **never record** an action that removes the worktree, deletes the branch checked out in it, or switches or detaches its HEAD to make that branch deletable. Say in one line that the worktree and its branch are left to whatever created them.
+**First settle who owns the worktree.** If the session runs in a linked worktree (`wt:linked` from Step 1 — compare the two paths with `--path-format=absolute`, or a subdirectory of the main checkout reads as linked), it owns that worktree only if it created it itself — a `git worktree add` this session ran, visible in the conversation. Otherwise something else created it and manages its lifecycle: the Claude desktop app, `claude --worktree`, the `EnterWorktree` tool, or the user. In a worktree the session does not own, **never record** an action that removes the worktree, deletes the branch checked out in it, or switches or detaches its HEAD to make that branch deletable. Say in one line that the worktree and its branch are left to whatever created them.
 
 Then three checks against the current session's branch:
 
