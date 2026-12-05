@@ -131,17 +131,19 @@ Behavior details, all covered by the test harness:
 - The payload gains a leading WARNING line (and one on stderr) when the index
   outgrows its budget. Bytes bite first: the harness truncates injected
   context past **~10k characters** to a **~2KB preview** persisted to a file
-  (probe-measured on CLI 2.1.204), so entries below the fold lose the
-  in-context guarantee — the loader warns at ~9KB of entries. The ~200-line
+  (probe-measured on CLI 2.1.204; since documented as a 10,000-character cap
+  per hook string with a 2,000-character preview), so entries below the fold
+  lose the in-context guarantee — the loader warns at ~9KB of entries. It
+  counts bytes, which errs early for a non-ASCII index. The ~200-line
   routing-quality cap is the second bound. Either way: trim or promote, and
   keep imperative lines at the top — the preview keeps the head.
 - Output is a single JSON `hookSpecificOutput.additionalContext` object;
   the harness validates it with a real JSON parser, quotes and backslashes
   included.
 - The payload ends with an `INDEX-END (N lines, N bytes)` sentinel. The
-  truncation threshold is undocumented harness behavior and can move with any
-  CLI update, so the system detects truncation rather than only predicting
-  it: the cross-project rule's fallback treats an index block with no final
+  cap is documented now (the hooks reference) but has no setting to raise it
+  and can still move with a CLI update, so the system detects truncation
+  rather than only predicting it: the cross-project rule's fallback treats an index block with no final
   `INDEX-END` line as truncated, reads the file instead, and tells the user.
   When that alarm fires, re-measure the threshold with
   `bash test/probe-truncation.sh` (manual and token-spending — it starts a
@@ -220,7 +222,9 @@ block treats it as deliberate withholding (a skip-listed lean type) and reads
 only on actual need, so a conf-extended skip list is never defeated by a
 reflex read. Instruction-based loading, exactly what the
 loader exists to replace, but better than nothing on a machine you can't
-install into.
+install into. A managed machine can land here too: `allowManagedHooksOnly`
+in managed settings blocks user hooks, the loader included, and leaves the
+rule file loading.
 
 ### Verifying a bootstrap change (the test harness)
 

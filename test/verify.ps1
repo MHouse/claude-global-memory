@@ -9,8 +9,9 @@
   the one-time CLAUDE.md section migration, the memory-loader contract
   (default-on install, surgical settings.json merge, agent-type filter,
   sticky uninstall), and the full opt-in per-skill matrix
-  (closeout + memory-sweep). The repo's manual test convention (no CI, no
-  app) made runnable. Run by hand before landing a bootstrap change:
+  (closeout + memory-sweep). The repo's manual test convention (no app to
+  run) made runnable. CI runs it on every PR; run by hand before landing a
+  bootstrap change:
 
       pwsh -NoProfile -File test/verify.ps1
 

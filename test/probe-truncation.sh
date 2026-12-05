@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # probe-truncation.sh: re-measure the harness's injected-context truncation
 # threshold. The harness silently truncates oversized hook injections to a
-# ~2KB preview past an undocumented, version-dependent bound -- the bound the
+# ~2KB preview past a bound that is documented now (10,000 characters per hook
+# string) but has no setting and can move with a CLI update -- the bound the
 # memory-loader's max_entry_bytes warning is calibrated against. Run this when
 # a session reports the index block lost its INDEX-END sentinel (the rule's
 # truncation alarm), or out of curiosity after a CLI update.

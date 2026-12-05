@@ -8,8 +8,8 @@
 # (default-on install, surgical settings.json merge, agent-type filter,
 # sticky uninstall), and the full opt-in per-skill matrix
 # (closeout + memory-sweep). This is the repo's manual test convention
-# (no CI, no app) made runnable. Run it by hand before landing a bootstrap
-# change:  bash test/verify.sh
+# (no app to run) made runnable. CI runs it on every PR; run it by hand
+# before landing a bootstrap change:  bash test/verify.sh
 #
 # LOCKSTEP: keep in sync with test/verify.ps1 -- the two must assert the same
 # cases. bootstrap.sh and bootstrap.ps1 must behave identically, so their

@@ -8,10 +8,11 @@
 `~/.claude/memory/` is the cross-project counterpart to the per-project
 auto-memory directory at `~/.claude/projects/<slug>/memory/`. The
 harness states the active per-project directory verbatim at session
-start; each working directory (clone, worktree, platform) gets its own
-slug, so finding a *sibling* project's memory directory is a matter of
-listing `~/.claude/projects/` and matching by basename — don't try to
-construct the slug from a path.
+start; the slug is derived from the git repository (worktrees of one
+repo share a directory; each clone and platform gets its own), so
+finding a *sibling* project's memory directory is a matter of listing
+`~/.claude/projects/` and matching by basename — don't try to construct
+the slug from a path.
 
 The index lives at `~/.claude/memory/MEMORY.md`; entries linked from it
 are short Markdown files with `name` / `description` / `type`
