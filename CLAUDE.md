@@ -107,8 +107,11 @@ bootstrap scripts, docs) — **never anyone's actual memories**.
   auto-degrade to the same once the full index exceeds the ~9KB budget.
 - Four memory types only: `user`, `feedback`, `project`, `reference`.
   Don't invent new ones in shipped examples.
-- Prose voice in docs is terse and opinionated; match it. Don't add
-  features, abstractions, or tooling that wasn't asked for.
+- Prose voice in the human-facing docs (README, BOOTSTRAP, HOOKS, RULES) is
+  the maintainer's own: plain business-technical, impersonal, no em dashes,
+  no contractions, contrasts built with "However," / "While X, Y" / "rather
+  than". Match it; keep defined terms exact. Don't add features,
+  abstractions, or tooling that wasn't asked for.
 
 ## Workflow
 
